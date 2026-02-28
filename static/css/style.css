@@ -506,6 +506,87 @@ header p {
     color: #aaa;
 }
 
+/* 血統評価バッジ */
+.bd-blood {
+    background: rgba(233, 69, 96, 0.2);
+    color: #e94560;
+    border: 1px solid rgba(233, 69, 96, 0.3);
+}
+
+/* 血統情報テキスト */
+.blood-info {
+    font-size: 11px;
+    color: #888;
+    margin-top: 3px;
+}
+
+/* データ収集タブ */
+.data-stats {
+    margin-bottom: 16px;
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+}
+
+.stat-box {
+    background: #1a1a2e;
+    border-radius: 8px;
+    padding: 14px 10px;
+    text-align: center;
+    border: 1px solid #0f3460;
+}
+
+.stat-val {
+    font-size: 22px;
+    font-weight: bold;
+    color: #4ecca3;
+}
+
+.stat-label {
+    font-size: 11px;
+    color: #888;
+    margin-top: 4px;
+}
+
+.collect-form {
+    display: flex;
+    gap: 10px;
+    align-items: end;
+    margin-bottom: 16px;
+}
+
+/* プログレスバー */
+.progress-box {
+    background: #1a1a2e;
+    border-radius: 8px;
+    padding: 16px;
+    border: 1px solid #0f3460;
+}
+
+.progress-bar {
+    height: 8px;
+    background: #0f3460;
+    border-radius: 4px;
+    overflow: hidden;
+    margin-bottom: 10px;
+}
+
+.progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #4ecca3, #3db891);
+    border-radius: 4px;
+    transition: width 0.3s;
+}
+
+.progress-text {
+    font-size: 13px;
+    color: #aaa;
+    line-height: 1.6;
+}
+
 @media (max-width: 640px) {
     .horse-form,
     .course-form {
@@ -520,5 +601,11 @@ header p {
     .bd-item {
         font-size: 10px;
         padding: 1px 6px;
+    }
+    .stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    .collect-form {
+        flex-direction: column;
     }
 }

@@ -14,6 +14,8 @@
   "dependencies": {
     "cheerio": "^1.2.0",
     "express": "^5.2.1",
-    "iconv-lite": "^0.7.2"
+    "iconv-lite": "^0.7.2",
+    "ml-matrix": "^6.12.1",
+    "ml-random-forest": "^2.1.0"
   }
 }

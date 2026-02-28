@@ -16,6 +16,7 @@
         <div class="tabs">
             <button class="tab-btn active" data-tab="predict">レース予想</button>
             <button class="tab-btn" data-tab="history">過去レース</button>
+            <button class="tab-btn" data-tab="data">データ収集</button>
         </div>
 
         <!-- 予想タブ -->
@@ -26,7 +27,7 @@
                 <div class="scrape-form">
                     <div class="form-group" style="flex:1">
                         <label>レースURL（出馬表ページ）</label>
-                        <input type="text" id="raceUrl" placeholder="https://race.netkeiba.com/race/shutuba.html?race_id=...">
+                        <input type="text" id="raceUrl" value="https://race.netkeiba.com/race/shutuba.html?race_id=">
                     </div>
                     <button class="btn btn-accent" id="scrapeBtn" onclick="scrapeRace()">データ取得</button>
                 </div>
@@ -112,6 +113,14 @@
                         <label>連対率 (%)</label>
                         <input type="number" id="top2Rate" value="0" min="0" max="100" placeholder="0=不明">
                     </div>
+                    <div class="form-group">
+                        <label>父</label>
+                        <input type="text" id="sire" placeholder="例: ディープインパクト">
+                    </div>
+                    <div class="form-group">
+                        <label>母父</label>
+                        <input type="text" id="broodmareSire" placeholder="例: キングカメハメハ">
+                    </div>
                 </div>
                 <button class="btn btn-secondary" onclick="addHorse()">+ 馬を追加</button>
 
@@ -134,6 +143,28 @@
                 <div id="pastRaces"><div class="loading">読み込み中...</div></div>
             </div>
         </div>
+
+        <!-- データ収集タブ -->
+        <div id="data" class="tab-content">
+            <div class="card">
+                <h2>過去データ収集</h2>
+                <p class="hint" style="margin-bottom:12px">netkeiba.comからJRAレース結果・血統データを自動収集し、AIモデルを学習させます</p>
+                <div id="dataStats" class="data-stats"></div>
+                <div class="collect-form">
+                    <div class="form-group">
+                        <label>収集期間 (月数)</label>
+                        <select id="collectMonths">
+                            <option value="1">過去1ヶ月</option>
+                            <option value="3" selected>過去3ヶ月</option>
+                            <option value="6">過去6ヶ月</option>
+                            <option value="12">過去12ヶ月</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-accent" id="collectBtn" onclick="startCollect()">データ収集を開始</button>
+                </div>
+                <div id="collectProgress"></div>
+            </div>
+        </div>
     </div>
 
     <script>
@@ -148,6 +179,7 @@
                 btn.classList.add('active');
                 document.getElementById(btn.dataset.tab).classList.add('active');
                 if (btn.dataset.tab === 'history') loadPastRaces();
+                if (btn.dataset.tab === 'data') loadDataStats();
             });
         });
 
@@ -181,6 +213,8 @@
                 last_finish: document.getElementById('lastFinish').value,
                 avg_finish: document.getElementById('avgFinish').value,
                 top2_rate: document.getElementById('top2Rate').value,
+                sire: document.getElementById('sire').value,
+                broodmare_sire: document.getElementById('broodmareSire').value,
             });
 
             document.getElementById('horseName').value = '';
@@ -220,12 +254,12 @@
             document.getElementById('distance').value = '2000';
             document.getElementById('condition').value = 'good';
             horses = [
-                { horse_name: 'テスタメント', umaban: '3', jockey: 'ルメール', weight: '57', odds: '2.5', popularity: '1', age: '3', horse_weight: '486', last_finish: '1', avg_finish: '1.8', top2_rate: '80' },
-                { horse_name: 'ヴィクトリアス', umaban: '7', jockey: '川田将雅', weight: '57', odds: '4.0', popularity: '2', age: '4', horse_weight: '472', last_finish: '2', avg_finish: '2.4', top2_rate: '60' },
-                { horse_name: 'レインボーフラッグ', umaban: '1', jockey: '横山武史', weight: '57', odds: '7.2', popularity: '3', age: '3', horse_weight: '468', last_finish: '3', avg_finish: '3.2', top2_rate: '40' },
-                { horse_name: 'ブレイブハート', umaban: '5', jockey: '戸崎圭太', weight: '57', odds: '10.5', popularity: '4', age: '5', horse_weight: '494', last_finish: '5', avg_finish: '4.0', top2_rate: '30' },
-                { horse_name: 'スターダスト', umaban: '2', jockey: '田辺裕信', weight: '57', odds: '15.0', popularity: '5', age: '4', horse_weight: '480', last_finish: '4', avg_finish: '5.2', top2_rate: '20' },
-                { horse_name: 'ムーンライト', umaban: '6', jockey: '福永祐一', weight: '57', odds: '25.0', popularity: '6', age: '3', horse_weight: '460', last_finish: '8', avg_finish: '6.8', top2_rate: '10' },
+                { horse_name: 'テスタメント', umaban: '3', jockey: 'ルメール', weight: '57', odds: '2.5', popularity: '1', age: '3', horse_weight: '486', last_finish: '1', avg_finish: '1.8', top2_rate: '80', sire: 'ディープインパクト', broodmare_sire: 'キングカメハメハ' },
+                { horse_name: 'ヴィクトリアス', umaban: '7', jockey: '川田将雅', weight: '57', odds: '4.0', popularity: '2', age: '4', horse_weight: '472', last_finish: '2', avg_finish: '2.4', top2_rate: '60', sire: 'ロードカナロア', broodmare_sire: 'ハーツクライ' },
+                { horse_name: 'レインボーフラッグ', umaban: '1', jockey: '横山武史', weight: '57', odds: '7.2', popularity: '3', age: '3', horse_weight: '468', last_finish: '3', avg_finish: '3.2', top2_rate: '40', sire: 'エピファネイア', broodmare_sire: 'ディープインパクト' },
+                { horse_name: 'ブレイブハート', umaban: '5', jockey: '戸崎圭太', weight: '57', odds: '10.5', popularity: '4', age: '5', horse_weight: '494', last_finish: '5', avg_finish: '4.0', top2_rate: '30', sire: 'ハーツクライ', broodmare_sire: 'サンデーサイレンス' },
+                { horse_name: 'スターダスト', umaban: '2', jockey: '田辺裕信', weight: '57', odds: '15.0', popularity: '5', age: '4', horse_weight: '480', last_finish: '4', avg_finish: '5.2', top2_rate: '20', sire: 'キズナ', broodmare_sire: 'フジキセキ' },
+                { horse_name: 'ムーンライト', umaban: '6', jockey: '福永祐一', weight: '57', odds: '25.0', popularity: '6', age: '3', horse_weight: '460', last_finish: '8', avg_finish: '6.8', top2_rate: '10', sire: 'ドゥラメンテ', broodmare_sire: 'キングカメハメハ' },
             ];
             renderHorseList();
         }
@@ -295,7 +329,9 @@
                             <span class="bd-item bd-odds" title="オッズ・人気評価">人気 ${bd.odds}</span>
                             <span class="bd-item bd-past" title="過去成績評価">成績 ${bd.past}</span>
                             <span class="bd-item bd-course" title="コース適性評価">適性 ${bd.course}</span>
+                            <span class="bd-item bd-blood" title="血統評価">血統 ${bd.blood}</span>
                         </div>
+                        ${r.sire ? `<div class="blood-info">${r.sire} / 母父${r.broodmare_sire || '不明'}</div>` : ''}
                     </div>
                     <div class="win-prob">${r.win_probability}%<small> 勝率</small></div>
                 </div>`;
@@ -325,6 +361,97 @@
                 <div class="card"><h2>AI予想結果</h2>${resultsHtml}</div>
                 ${umarenHtml}
             `;
+        }
+
+        // --- データ収集 ---
+        async function loadDataStats() {
+            const el = document.getElementById('dataStats');
+            try {
+                const res = await fetch('/collect/stats');
+                const data = await res.json();
+                const s = data.stats;
+                if (s.total === 0) {
+                    el.innerHTML = '<p style="color:#aaa">まだデータがありません。下のボタンで収集を開始してください。</p>';
+                } else {
+                    el.innerHTML = `
+                        <div class="stats-grid">
+                            <div class="stat-box"><div class="stat-val">${s.total.toLocaleString()}</div><div class="stat-label">レコード数</div></div>
+                            <div class="stat-box"><div class="stat-val">${s.races.toLocaleString()}</div><div class="stat-label">レース数</div></div>
+                            <div class="stat-box"><div class="stat-val">${s.horses.toLocaleString()}</div><div class="stat-label">馬数</div></div>
+                            <div class="stat-box"><div class="stat-val">${data.modelType}</div><div class="stat-label">モデル</div></div>
+                        </div>
+                        <p class="hint" style="margin-top:8px">期間: ${s.dateRange}</p>`;
+                }
+            } catch {
+                el.innerHTML = '<p style="color:#e94560">統計の取得に失敗しました</p>';
+            }
+        }
+
+        let collectPolling = null;
+
+        async function startCollect() {
+            const months = document.getElementById('collectMonths').value;
+            const btn = document.getElementById('collectBtn');
+            const progEl = document.getElementById('collectProgress');
+
+            btn.disabled = true;
+            btn.textContent = '収集中...';
+            progEl.innerHTML = '<div class="loading">データ収集を開始しています...</div>';
+
+            try {
+                const res = await fetch('/collect/start', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ months: parseInt(months) }),
+                });
+                const data = await res.json();
+                if (data.error) {
+                    progEl.innerHTML = `<div class="error-msg">${data.error}</div>`;
+                    btn.disabled = false;
+                    btn.textContent = 'データ収集を開始';
+                    return;
+                }
+
+                // ポーリング開始
+                collectPolling = setInterval(async () => {
+                    try {
+                        const pRes = await fetch('/collect/progress');
+                        const status = await pRes.json();
+
+                        if (status.running && status.progress) {
+                            const p = status.progress;
+                            const pct = Math.round((p.current / p.total) * 100);
+                            progEl.innerHTML = `
+                                <div class="progress-box">
+                                    <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+                                    <div class="progress-text">
+                                        ${p.date || ''} - ${p.current}/${p.total}日処理済 (${pct}%)
+                                        <br>新規: ${p.newRaces}レース / ${p.newRows}レコード
+                                    </div>
+                                </div>`;
+                        } else if (!status.running) {
+                            clearInterval(collectPolling);
+                            collectPolling = null;
+                            btn.disabled = false;
+                            btn.textContent = 'データ収集を開始';
+
+                            if (status.result && !status.result.error) {
+                                const r = status.result;
+                                progEl.innerHTML = `<div class="success-msg">収集完了! ${r.newRaces}レース / ${r.newRows}レコードを追加しました。モデルを再学習しました。</div>`;
+                            } else if (status.result && status.result.error) {
+                                progEl.innerHTML = `<div class="error-msg">エラー: ${status.result.error}</div>`;
+                            }
+                            loadDataStats();
+                        }
+                    } catch {
+                        // polling error, ignore
+                    }
+                }, 3000);
+            } catch (e) {
+                progEl.innerHTML = `<div class="error-msg">開始に失敗: ${e.message}</div>`;
+                btn.disabled = false;
+                btn.textContent = 'データ収集を開始';
+            }
         }
 
         async function loadPastRaces() {

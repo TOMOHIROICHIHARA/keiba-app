@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI競馬予想</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <header>
+        <h1>AI 競馬予想</h1>
+        <p>過去データを学習したAIがレースの勝敗を予測します</p>
+    </header>
+
+    <div class="container">
+        <div class="tabs">
+            <button class="tab-btn active" data-tab="predict">レース予想</button>
+            <button class="tab-btn" data-tab="history">過去レース</button>
+        </div>
+
+        <!-- 予想タブ -->
+        <div id="predict" class="tab-content active">
+            <!-- netkeiba.com連携 -->
+            <div class="card">
+                <h2>netkeiba.comからデータ取得</h2>
+                <div class="scrape-form">
+                    <div class="form-group" style="flex:1">
+                        <label>レースURL（出馬表ページ）</label>
+                        <input type="text" id="raceUrl" placeholder="https://race.netkeiba.com/race/shutuba.html?race_id=...">
+                    </div>
+                    <button class="btn btn-accent" id="scrapeBtn" onclick="scrapeRace()">データ取得</button>
+                </div>
+                <p class="hint">netkeiba.comの出馬表ページのURLを貼り付けてください（過去成績も自動取得します）</p>
+                <div id="scrapeStatus"></div>
+            </div>
+
+            <!-- コース情報 -->
+            <div class="card">
+                <h2>コース情報</h2>
+                <div class="course-form">
+                    <div class="form-group">
+                        <label>芝/ダート</label>
+                        <select id="surface">
+                            <option value="turf">芝</option>
+                            <option value="dirt">ダート</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>距離 (m)</label>
+                        <input type="number" id="distance" value="1600" step="200" min="800" max="3600">
+                    </div>
+                    <div class="form-group">
+                        <label>馬場状態</label>
+                        <select id="condition">
+                            <option value="good">良</option>
+                            <option value="slightly_heavy">稍重</option>
+                            <option value="heavy">重</option>
+                            <option value="bad">不良</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 出走馬入力 -->
+            <div class="card">
+                <h2>出走馬を入力</h2>
+                <div class="horse-form">
+                    <div class="form-group">
+                        <label>馬番</label>
+                        <input type="number" id="umaban" value="1" min="1" max="18">
+                    </div>
+                    <div class="form-group">
+                        <label>馬名</label>
+                        <input type="text" id="horseName" placeholder="例: サンライズキング">
+                    </div>
+                    <div class="form-group">
+                        <label>騎手</label>
+                        <select id="jockey">
+                            {{JOCKEY_OPTIONS}}
+                            <option value="その他">その他</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>斤量</label>
+                        <input type="number" id="weight" value="57" step="0.5" min="50" max="62">
+                    </div>
+                    <div class="form-group">
+                        <label>オッズ</label>
+                        <input type="number" id="odds" value="5.0" step="0.1" min="1.0">
+                    </div>
+                    <div class="form-group">
+                        <label>人気</label>
+                        <input type="number" id="popularity" value="1" min="1" max="18">
+                    </div>
+                    <div class="form-group">
+                        <label>馬齢</label>
+                        <input type="number" id="age" value="3" min="2" max="9">
+                    </div>
+                    <div class="form-group">
+                        <label>馬体重</label>
+                        <input type="number" id="horseWeight" value="480" min="380" max="600">
+                    </div>
+                    <div class="form-group">
+                        <label>前走着順</label>
+                        <input type="number" id="lastFinish" value="0" min="0" max="18" placeholder="0=不明">
+                    </div>
+                    <div class="form-group">
+                        <label>過去5走平均着順</label>
+                        <input type="number" id="avgFinish" value="0" step="0.1" min="0" max="18" placeholder="0=不明">
+                    </div>
+                    <div class="form-group">
+                        <label>連対率 (%)</label>
+                        <input type="number" id="top2Rate" value="0" min="0" max="100" placeholder="0=不明">
+                    </div>
+                </div>
+                <button class="btn btn-secondary" onclick="addHorse()">+ 馬を追加</button>
+
+                <div class="horse-list" id="horseList"></div>
+
+                <div class="actions">
+                    <button class="btn btn-primary" onclick="runPrediction()">AI予想を実行</button>
+                    <button class="btn btn-secondary" onclick="clearAll()">クリア</button>
+                    <button class="btn btn-secondary" onclick="loadSampleRace()">サンプルデータ</button>
+                </div>
+            </div>
+
+            <div class="results-area" id="resultsArea"></div>
+        </div>
+
+        <!-- 過去レースタブ -->
+        <div id="history" class="tab-content">
+            <div class="card">
+                <h2>過去のレース結果</h2>
+                <div id="pastRaces"><div class="loading">読み込み中...</div></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let horses = [];
+        let courseInfo = { surface: 'turf', distance: 1600, condition: 'good' };
+
+        // タブ切り替え
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                btn.classList.add('active');
+                document.getElementById(btn.dataset.tab).classList.add('active');
+                if (btn.dataset.tab === 'history') loadPastRaces();
+            });
+        });
+
+        function getCourseInfo() {
+            return {
+                surface: document.getElementById('surface').value,
+                distance: document.getElementById('distance').value,
+                condition: document.getElementById('condition').value,
+            };
+        }
+
+        function setCourseInfo(info) {
+            if (info.surface) document.getElementById('surface').value = info.surface;
+            if (info.distance) document.getElementById('distance').value = info.distance;
+            if (info.condition) document.getElementById('condition').value = info.condition;
+        }
+
+        function addHorse() {
+            const name = document.getElementById('horseName').value.trim();
+            if (!name) { alert('馬名を入力してください'); return; }
+
+            horses.push({
+                horse_name: name,
+                umaban: document.getElementById('umaban').value,
+                jockey: document.getElementById('jockey').value,
+                weight: document.getElementById('weight').value,
+                odds: document.getElementById('odds').value,
+                popularity: document.getElementById('popularity').value,
+                age: document.getElementById('age').value,
+                horse_weight: document.getElementById('horseWeight').value,
+                last_finish: document.getElementById('lastFinish').value,
+                avg_finish: document.getElementById('avgFinish').value,
+                top2_rate: document.getElementById('top2Rate').value,
+            });
+
+            document.getElementById('horseName').value = '';
+            renderHorseList();
+        }
+
+        function removeHorse(i) {
+            horses.splice(i, 1);
+            renderHorseList();
+        }
+
+        function renderHorseList() {
+            const el = document.getElementById('horseList');
+            if (horses.length === 0) { el.innerHTML = ''; return; }
+
+            el.innerHTML = horses.map((h, i) => {
+                const pastInfo = (parseInt(h.last_finish) > 0)
+                    ? ` / 前走${h.last_finish}着 / 平均${h.avg_finish}着 / 連対${h.top2_rate}%`
+                    : '';
+                const umabanLabel = h.umaban ? `${h.umaban}番 ` : '';
+                return `
+                <div class="horse-item">
+                    <span><strong>${umabanLabel}${h.horse_name}</strong> / ${h.jockey} / オッズ${h.odds} / ${h.age}歳 / ${h.horse_weight}kg${pastInfo}</span>
+                    <button class="btn btn-danger" onclick="removeHorse(${i})">削除</button>
+                </div>`;
+            }).join('');
+        }
+
+        function clearAll() {
+            horses = [];
+            renderHorseList();
+            document.getElementById('resultsArea').innerHTML = '';
+        }
+
+        function loadSampleRace() {
+            document.getElementById('surface').value = 'turf';
+            document.getElementById('distance').value = '2000';
+            document.getElementById('condition').value = 'good';
+            horses = [
+                { horse_name: 'テスタメント', umaban: '3', jockey: 'ルメール', weight: '57', odds: '2.5', popularity: '1', age: '3', horse_weight: '486', last_finish: '1', avg_finish: '1.8', top2_rate: '80' },
+                { horse_name: 'ヴィクトリアス', umaban: '7', jockey: '川田将雅', weight: '57', odds: '4.0', popularity: '2', age: '4', horse_weight: '472', last_finish: '2', avg_finish: '2.4', top2_rate: '60' },
+                { horse_name: 'レインボーフラッグ', umaban: '1', jockey: '横山武史', weight: '57', odds: '7.2', popularity: '3', age: '3', horse_weight: '468', last_finish: '3', avg_finish: '3.2', top2_rate: '40' },
+                { horse_name: 'ブレイブハート', umaban: '5', jockey: '戸崎圭太', weight: '57', odds: '10.5', popularity: '4', age: '5', horse_weight: '494', last_finish: '5', avg_finish: '4.0', top2_rate: '30' },
+                { horse_name: 'スターダスト', umaban: '2', jockey: '田辺裕信', weight: '57', odds: '15.0', popularity: '5', age: '4', horse_weight: '480', last_finish: '4', avg_finish: '5.2', top2_rate: '20' },
+                { horse_name: 'ムーンライト', umaban: '6', jockey: '福永祐一', weight: '57', odds: '25.0', popularity: '6', age: '3', horse_weight: '460', last_finish: '8', avg_finish: '6.8', top2_rate: '10' },
+            ];
+            renderHorseList();
+        }
+
+        async function scrapeRace() {
+            const url = document.getElementById('raceUrl').value.trim();
+            if (!url) { alert('URLを入力してください'); return; }
+
+            const statusEl = document.getElementById('scrapeStatus');
+            const btn = document.getElementById('scrapeBtn');
+            statusEl.innerHTML = '<div class="loading">netkeiba.comからデータ取得中（過去成績含む）...</div>';
+            btn.disabled = true;
+
+            try {
+                const res = await fetch('/scrape', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ url }),
+                });
+
+                const data = await res.json();
+                if (data.error) {
+                    statusEl.innerHTML = `<div class="error-msg">${data.error}</div>`;
+                    return;
+                }
+
+                horses = data.horses;
+                if (data.courseInfo) setCourseInfo(data.courseInfo);
+                renderHorseList();
+
+                const pastCount = data.horses.filter(h => h.last_finish > 0).length;
+                statusEl.innerHTML = `<div class="success-msg">${data.raceName} - ${data.horses.length}頭取得（過去成績: ${pastCount}頭）</div>`;
+
+                await runPrediction();
+            } catch (e) {
+                statusEl.innerHTML = `<div class="error-msg">取得に失敗しました: ${e.message}</div>`;
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        async function runPrediction() {
+            if (horses.length < 2) { alert('2頭以上の馬を追加してください'); return; }
+
+            document.getElementById('resultsArea').innerHTML = '<div class="loading">AIが予想中...</div>';
+
+            const res = await fetch('/predict', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ horses, courseInfo: getCourseInfo() }),
+            });
+
+            const data = await res.json();
+            if (data.error) { alert(data.error); return; }
+
+            const resultsHtml = data.results.map(r => {
+                const bd = r.breakdown;
+                return `
+                <div class="result-item rank-${r.rank}">
+                    ${r.mark ? `<div class="mark mark-${r.rank}">${r.mark}</div>` : '<div class="mark"></div>'}
+                    <div class="rank-badge">${r.rank}</div>
+                    <div class="result-info">
+                        <div class="horse-name">${r.umaban ? `<span class="umaban-badge">${r.umaban}</span>` : ''}${r.horse_name}</div>
+                        <div class="jockey-name">${r.jockey} / オッズ ${r.odds}</div>
+                        <div class="breakdown">
+                            <span class="bd-item bd-jockey" title="騎手評価">騎手 ${bd.jockey}</span>
+                            <span class="bd-item bd-odds" title="オッズ・人気評価">人気 ${bd.odds}</span>
+                            <span class="bd-item bd-past" title="過去成績評価">成績 ${bd.past}</span>
+                            <span class="bd-item bd-course" title="コース適性評価">適性 ${bd.course}</span>
+                        </div>
+                    </div>
+                    <div class="win-prob">${r.win_probability}%<small> 勝率</small></div>
+                </div>`;
+            }).join('');
+
+            const umarenHtml = data.umaren && data.umaren.length > 0 ? `
+                <div class="card umaren-card">
+                    <h2>馬連おすすめ買い目</h2>
+                    <div class="umaren-list">
+                        ${data.umaren.map((u, i) => `
+                            <div class="umaren-item ${i === 0 ? 'umaren-top' : ''}">
+                                <div class="umaren-label">${u.label}</div>
+                                <div class="umaren-nums">${u.umaban_a || '?'}-${u.umaban_b || '?'}</div>
+                                <div class="umaren-horses">
+                                    <span>${u.horse_a}</span>
+                                    <span class="umaren-sep">-</span>
+                                    <span>${u.horse_b}</span>
+                                </div>
+                                <div class="umaren-conf">${u.confidence}%</div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            ` : '';
+
+            document.getElementById('resultsArea').innerHTML = `
+                <div class="card"><h2>AI予想結果</h2>${resultsHtml}</div>
+                ${umarenHtml}
+            `;
+        }
+
+        async function loadPastRaces() {
+            const res = await fetch('/past_races');
+            const data = await res.json();
+
+            const html = Object.entries(data.races).map(([id, race]) => `
+                <div class="race-card">
+                    <h3>${race.race_name}</h3>
+                    <table class="race-table">
+                        <thead><tr><th>着順</th><th>馬名</th><th>騎手</th><th>オッズ</th></tr></thead>
+                        <tbody>
+                            ${race.horses.map(h => `
+                                <tr>
+                                    <td class="pos-${h.finish_position}">${h.finish_position}着</td>
+                                    <td>${h.horse_name}</td>
+                                    <td>${h.jockey}</td>
+                                    <td>${h.odds}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            `).join('');
+
+            document.getElementById('pastRaces').innerHTML = html;
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,524 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: "Hiragino Sans", "Meiryo", sans-serif;
+    background: #1a1a2e;
+    color: #e0e0e0;
+    min-height: 100vh;
+}
+
+header {
+    background: linear-gradient(135deg, #16213e, #0f3460);
+    padding: 20px 0;
+    text-align: center;
+    border-bottom: 3px solid #e94560;
+}
+
+header h1 {
+    font-size: 28px;
+    color: #fff;
+    letter-spacing: 2px;
+}
+
+header p {
+    color: #aaa;
+    margin-top: 5px;
+    font-size: 14px;
+}
+
+.container {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 20px;
+}
+
+.tabs {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.tab-btn {
+    padding: 10px 24px;
+    border: 2px solid #0f3460;
+    background: transparent;
+    color: #aaa;
+    cursor: pointer;
+    border-radius: 6px;
+    font-size: 14px;
+    transition: all 0.2s;
+}
+
+.tab-btn.active {
+    background: #0f3460;
+    color: #fff;
+    border-color: #e94560;
+}
+
+.tab-content {
+    display: none;
+}
+
+.tab-content.active {
+    display: block;
+}
+
+.card {
+    background: #16213e;
+    border-radius: 10px;
+    padding: 24px;
+    margin-bottom: 20px;
+    border: 1px solid #0f3460;
+}
+
+.card h2 {
+    font-size: 18px;
+    margin-bottom: 16px;
+    color: #e94560;
+}
+
+/* フォーム */
+.horse-form {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 12px;
+    align-items: end;
+}
+
+.course-form {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+    align-items: end;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.form-group label {
+    font-size: 12px;
+    color: #aaa;
+}
+
+.form-group input,
+.form-group select {
+    padding: 8px 10px;
+    border: 1px solid #0f3460;
+    border-radius: 5px;
+    background: #1a1a2e;
+    color: #fff;
+    font-size: 14px;
+}
+
+.form-group input:focus,
+.form-group select:focus {
+    outline: none;
+    border-color: #e94560;
+}
+
+/* ボタン */
+.btn {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: bold;
+    transition: all 0.2s;
+}
+
+.btn-primary {
+    background: #e94560;
+    color: #fff;
+}
+
+.btn-primary:hover {
+    background: #c73e54;
+}
+
+.btn-secondary {
+    background: #0f3460;
+    color: #fff;
+}
+
+.btn-secondary:hover {
+    background: #1a4a8a;
+}
+
+.btn-danger {
+    background: transparent;
+    color: #e94560;
+    border: 1px solid #e94560;
+    padding: 6px 12px;
+    font-size: 12px;
+}
+
+.btn-danger:hover {
+    background: #e94560;
+    color: #fff;
+}
+
+.btn-accent {
+    background: #4ecca3;
+    color: #1a1a2e;
+    padding: 10px 24px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: bold;
+    white-space: nowrap;
+    transition: all 0.2s;
+}
+
+.btn-accent:hover {
+    background: #3db891;
+}
+
+.btn-accent:disabled {
+    background: #555;
+    color: #999;
+    cursor: not-allowed;
+}
+
+/* 馬リスト */
+.horse-list {
+    margin: 16px 0;
+}
+
+.horse-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 14px;
+    background: #1a1a2e;
+    border-radius: 6px;
+    margin-bottom: 6px;
+    border-left: 3px solid #0f3460;
+}
+
+.horse-item span {
+    font-size: 13px;
+}
+
+.actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 16px;
+}
+
+/* 予想結果 */
+.results-area {
+    margin-top: 20px;
+}
+
+.result-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 18px;
+    background: #1a1a2e;
+    border-radius: 8px;
+    margin-bottom: 8px;
+    border-left: 4px solid #0f3460;
+    transition: transform 0.15s;
+}
+
+.result-item:hover {
+    transform: translateX(4px);
+}
+
+.result-item.rank-1 {
+    border-left-color: #ffd700;
+    background: linear-gradient(90deg, #2a2a1e, #1a1a2e);
+}
+
+.result-item.rank-2 {
+    border-left-color: #c0c0c0;
+}
+
+.result-item.rank-3 {
+    border-left-color: #cd7f32;
+}
+
+.rank-badge {
+    font-size: 22px;
+    font-weight: bold;
+    min-width: 36px;
+    text-align: center;
+}
+
+.rank-1 .rank-badge { color: #ffd700; }
+.rank-2 .rank-badge { color: #c0c0c0; }
+.rank-3 .rank-badge { color: #cd7f32; }
+
+.mark {
+    font-size: 26px;
+    font-weight: bold;
+    min-width: 32px;
+    text-align: center;
+}
+
+.mark-1 { color: #ff3333; }
+.mark-2 { color: #3399ff; }
+.mark-3 { color: #ff9900; }
+.mark-4 { color: #66cc66; }
+
+.umaban-badge {
+    display: inline-block;
+    background: #0f3460;
+    color: #fff;
+    font-size: 12px;
+    font-weight: bold;
+    min-width: 22px;
+    height: 22px;
+    line-height: 22px;
+    text-align: center;
+    border-radius: 4px;
+    margin-right: 6px;
+    vertical-align: middle;
+}
+
+.result-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.result-info .horse-name {
+    font-size: 16px;
+    font-weight: bold;
+}
+
+.result-info .jockey-name {
+    font-size: 12px;
+    color: #aaa;
+}
+
+/* スコア内訳バー */
+.breakdown {
+    display: flex;
+    gap: 6px;
+    margin-top: 6px;
+    flex-wrap: wrap;
+}
+
+.bd-item {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-weight: bold;
+}
+
+.bd-jockey {
+    background: rgba(76, 175, 80, 0.2);
+    color: #4caf50;
+    border: 1px solid rgba(76, 175, 80, 0.3);
+}
+
+.bd-odds {
+    background: rgba(33, 150, 243, 0.2);
+    color: #2196f3;
+    border: 1px solid rgba(33, 150, 243, 0.3);
+}
+
+.bd-past {
+    background: rgba(255, 152, 0, 0.2);
+    color: #ff9800;
+    border: 1px solid rgba(255, 152, 0, 0.3);
+}
+
+.bd-course {
+    background: rgba(156, 39, 176, 0.2);
+    color: #ce93d8;
+    border: 1px solid rgba(156, 39, 176, 0.3);
+}
+
+.win-prob {
+    font-size: 20px;
+    font-weight: bold;
+    color: #e94560;
+    white-space: nowrap;
+}
+
+.win-prob small {
+    font-size: 12px;
+    color: #aaa;
+}
+
+/* 馬連買い目 */
+.umaren-card {
+    border: 1px solid #e94560;
+}
+
+.umaren-card h2 {
+    margin-bottom: 12px;
+}
+
+.umaren-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.umaren-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 16px;
+    background: #1a1a2e;
+    border-radius: 8px;
+    border-left: 3px solid #0f3460;
+}
+
+.umaren-top {
+    border-left-color: #e94560;
+    background: linear-gradient(90deg, #2a1a2e, #1a1a2e);
+}
+
+.umaren-label {
+    font-size: 20px;
+    font-weight: bold;
+    min-width: 60px;
+    color: #e94560;
+}
+
+.umaren-nums {
+    font-size: 20px;
+    font-weight: bold;
+    color: #fff;
+    min-width: 55px;
+    text-align: center;
+    background: #0f3460;
+    padding: 4px 10px;
+    border-radius: 6px;
+}
+
+.umaren-horses {
+    flex: 1;
+    font-size: 14px;
+}
+
+.umaren-sep {
+    margin: 0 8px;
+    color: #555;
+}
+
+.umaren-conf {
+    font-size: 16px;
+    font-weight: bold;
+    color: #aaa;
+}
+
+.umaren-conf::before {
+    content: "合算 ";
+    font-size: 11px;
+    color: #666;
+}
+
+/* スクレイピング */
+.scrape-form {
+    display: flex;
+    gap: 10px;
+    align-items: end;
+}
+
+.scrape-form .form-group {
+    flex: 1;
+}
+
+.hint {
+    font-size: 12px;
+    color: #666;
+    margin-top: 8px;
+}
+
+.success-msg {
+    background: #1a3a2a;
+    border: 1px solid #4ecca3;
+    color: #4ecca3;
+    padding: 10px 14px;
+    border-radius: 6px;
+    margin-top: 12px;
+    font-size: 14px;
+}
+
+.error-msg {
+    background: #3a1a1a;
+    border: 1px solid #e94560;
+    color: #e94560;
+    padding: 10px 14px;
+    border-radius: 6px;
+    margin-top: 12px;
+    font-size: 14px;
+}
+
+/* 過去レース */
+.race-card {
+    background: #1a1a2e;
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 12px;
+}
+
+.race-card h3 {
+    font-size: 15px;
+    margin-bottom: 10px;
+    color: #e94560;
+}
+
+.race-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.race-table th {
+    text-align: left;
+    padding: 6px 10px;
+    color: #aaa;
+    border-bottom: 1px solid #0f3460;
+}
+
+.race-table td {
+    padding: 6px 10px;
+    border-bottom: 1px solid #0f3460;
+}
+
+.race-table tr:last-child td {
+    border-bottom: none;
+}
+
+.pos-1 { color: #ffd700; font-weight: bold; }
+.pos-2 { color: #c0c0c0; font-weight: bold; }
+.pos-3 { color: #cd7f32; font-weight: bold; }
+
+.loading {
+    text-align: center;
+    padding: 30px;
+    color: #aaa;
+}
+
+@media (max-width: 640px) {
+    .horse-form,
+    .course-form {
+        grid-template-columns: 1fr 1fr;
+    }
+    .scrape-form {
+        flex-direction: column;
+    }
+    .breakdown {
+        gap: 4px;
+    }
+    .bd-item {
+        font-size: 10px;
+        padding: 1px 6px;
+    }
+}
